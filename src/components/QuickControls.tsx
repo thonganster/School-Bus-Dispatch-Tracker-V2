@@ -131,7 +131,7 @@ export const QuickControls: React.FC<QuickControlsProps> = ({
         {/* Bus Count Selectors */}
         <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 p-0.5 rounded-lg text-[11px] font-semibold">
           <span className="hidden md:inline text-slate-400 px-1.5">Buses:</span>
-          {[30, 40, 50, 60].map((count) => (
+          {[20, 30, 40, 50].map((count) => (
             <button
               key={count}
               type="button"

@@ -188,24 +188,24 @@ export const CustomBusModal: React.FC<CustomBusModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => handleQuickPreset(Array.from({ length: 15 }, (_, i) => i + 1))}
+              onClick={() => handleQuickPreset(Array.from({ length: 20 }, (_, i) => i + 1))}
               className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300"
             >
-              1 to 15
+              1 to 20
             </button>
             <button
               type="button"
-              onClick={() => handleQuickPreset(Array.from({ length: 25 }, (_, i) => i + 1))}
+              onClick={() => handleQuickPreset(Array.from({ length: 30 }, (_, i) => i + 1))}
               className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300"
             >
-              1 to 25
+              1 to 30
             </button>
             <button
               type="button"
-              onClick={() => handleQuickPreset(Array.from({ length: 40 }, (_, i) => i + 1))}
+              onClick={() => handleQuickPreset(Array.from({ length: 50 }, (_, i) => i + 1))}
               className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300"
             >
-              1 to 40
+              1 to 50
             </button>
             <button
               type="button"

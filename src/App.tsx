@@ -205,7 +205,7 @@ export default function App() {
     }
   }, [isDarkTheme]);
 
-  // Adjust bus count if user switches between 30, 40, 50, 60 preset
+  // Adjust bus count if user switches between 20, 30, 40, 50 preset
   const handleChangeTotalBuses = (newCount: number) => {
     setIsCustomMode(false);
     setTotalBuses(newCount);
