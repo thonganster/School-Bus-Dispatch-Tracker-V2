@@ -134,9 +134,15 @@ export const BusTile: React.FC<BusTileProps> = ({
     <button
       id={`bus-tile-${bus.busNumber}`}
       onClick={handleClick}
-      onMouseDown={() => setIsPressing(true)}
+      onMouseDown={() => {
+        setIsPressing(true);
+        unlockAudio();
+      }}
       onMouseUp={() => setIsPressing(false)}
-      onTouchStart={() => setIsPressing(true)}
+      onTouchStart={() => {
+        setIsPressing(true);
+        unlockAudio();
+      }}
       onTouchEnd={() => setIsPressing(false)}
       className={`
         relative flex flex-col items-center justify-between

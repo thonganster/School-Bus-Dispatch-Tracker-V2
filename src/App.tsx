@@ -12,7 +12,7 @@ import { PWAInstallModal } from './components/PWAInstallModal';
 import { CustomBusModal } from './components/CustomBusModal';
 import { VoiceSettingsModal } from './components/VoiceSettingsModal';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
-import { announceBusArrival, playDepartChime, unlockAudio } from './utils/audio';
+import { announceBusArrival, playArrivalChime, playDepartChime, unlockAudio, speakVoicePreview, getSavedVoiceConfig } from './utils/audio';
 import { Volume2 } from 'lucide-react';
 
 const STORAGE_KEY_BUS_BOARD = 'school_bus_board_50_v2';
@@ -321,7 +321,11 @@ export default function App() {
   };
 
   const handleTestVoice = () => {
-    announceBusArrival(1, voiceEnabled);
+    unlockAudio();
+    playArrivalChime();
+    if (voiceEnabled) {
+      speakVoicePreview(getSavedVoiceConfig(), 'Bus 1');
+    }
     setLastAnnouncedBus(1);
   };
 
@@ -354,6 +358,7 @@ export default function App() {
         schoolName="School Bus Dismissal Board"
         isOnline={isOnline}
         onOpenInstallModal={() => setIsInstallModalOpen(true)}
+        onTestVoice={handleTestVoice}
       />
 
       {/* Main Bus Tiles Grid (High contrast, giant numbers for viewing on TV) */}

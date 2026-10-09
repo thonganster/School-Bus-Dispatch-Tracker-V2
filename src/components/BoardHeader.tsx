@@ -8,6 +8,7 @@ interface BoardHeaderProps {
   schoolName: string;
   isOnline?: boolean;
   onOpenInstallModal?: () => void;
+  onTestVoice?: () => void;
 }
 
 export const BoardHeader: React.FC<BoardHeaderProps> = ({
@@ -16,6 +17,7 @@ export const BoardHeader: React.FC<BoardHeaderProps> = ({
   schoolName,
   isOnline = true,
   onOpenInstallModal,
+  onTestVoice,
 }) => {
   const [timeStr, setTimeStr] = useState<string>('');
 
@@ -77,7 +79,13 @@ export const BoardHeader: React.FC<BoardHeaderProps> = ({
         {/* Center: GIANT COLOR & TAP LEGEND FOR STUDENTS & STAFF */}
         <div className="flex items-center gap-2 sm:gap-4 bg-slate-950/80 px-3 sm:px-5 py-2 rounded-2xl border border-slate-800 shadow-inner w-full md:w-auto justify-around sm:justify-center">
           {/* Green Legend (1 Tap) */}
-          <div className="flex items-center gap-2 bg-emerald-950/70 border border-emerald-500/50 px-2.5 sm:px-3 py-1 rounded-xl">
+          <div 
+            onClick={onTestVoice}
+            className={`flex items-center gap-2 bg-emerald-950/70 border border-emerald-500/50 px-2.5 sm:px-3 py-1 rounded-xl transition-all ${
+              onTestVoice ? 'cursor-pointer hover:bg-emerald-900/60 active:scale-95' : ''
+            }`}
+            title="1 Tap = Turn Green (Arrived) + Speaks 'Bus #'. Tap to test sound!"
+          >
             <span className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
             <div>
               <span className="text-[9px] sm:text-[10px] uppercase font-black text-emerald-300 tracking-wider block leading-none flex items-center gap-1">

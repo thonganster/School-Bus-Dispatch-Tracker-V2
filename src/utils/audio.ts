@@ -11,10 +11,18 @@ let activeUtterance: SpeechSynthesisUtterance | null = null;
 // Initialize and listen to voiceschanged event safely across all browsers
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   try {
-    cachedVoices = window.speechSynthesis.getVoices();
-    window.speechSynthesis.addEventListener('voiceschanged', () => {
-      cachedVoices = window.speechSynthesis.getVoices();
-    });
+    const loadVoices = () => {
+      const v = window.speechSynthesis.getVoices();
+      if (v && v.length > 0) {
+        cachedVoices = v;
+      }
+    };
+    loadVoices();
+    window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+    // Polling voices for iOS Safari which populates them asynchronously
+    setTimeout(loadVoices, 100);
+    setTimeout(loadVoices, 400);
+    setTimeout(loadVoices, 1200);
   } catch {
     // Ignore environments where speechSynthesis is restricted
   }
@@ -50,20 +58,28 @@ export function unlockAudio() {
         window.speechSynthesis.resume();
       }
 
-      if (cachedVoices.length === 0) {
-        cachedVoices = window.speechSynthesis.getVoices();
+      const freshVoices = window.speechSynthesis.getVoices();
+      if (freshVoices.length > 0) {
+        cachedVoices = freshVoices;
       }
 
-      // On iOS Safari, prime speech synthesis on first interaction with a fast punctuation utterance
+      // Safe, standard iOS WebKit primer: valid parameters (rate: 1.0, pitch: 1.0, lang: en-US)
       if (!isSpeechUnlocked) {
-        isSpeechUnlocked = true;
-        const primer = new SpeechSynthesisUtterance('.');
-        primer.volume = 0.01;
-        primer.rate = 10;
-        if (cachedVoices.length > 0) {
-          const v = cachedVoices.find(voice => voice.lang.startsWith('en'));
-          if (v) primer.voice = v;
-        }
+        const primer = new SpeechSynthesisUtterance(' ');
+        primer.lang = 'en-US';
+        primer.volume = 0;
+        primer.rate = 1.0;
+        primer.pitch = 1.0;
+        primer.onstart = () => {
+          isSpeechUnlocked = true;
+        };
+        primer.onend = () => {
+          isSpeechUnlocked = true;
+        };
+        primer.onerror = () => {
+          // Allow retrying on next gesture if aborted
+          isSpeechUnlocked = false;
+        };
         window.speechSynthesis.speak(primer);
       }
     }
@@ -72,17 +88,19 @@ export function unlockAudio() {
   }
 }
 
-// Auto-register first user interaction listener on window so first click anywhere unlocks audio immediately
+export function getIsAudioUnlocked(): boolean {
+  return isSpeechUnlocked;
+}
+
+// Auto-register user interaction listeners so any touch/click immediately primes audio and speech
 if (typeof window !== 'undefined') {
-  const primeOnFirstInteraction = () => {
+  const primeOnInteraction = () => {
     unlockAudio();
-    window.removeEventListener('click', primeOnFirstInteraction, true);
-    window.removeEventListener('touchstart', primeOnFirstInteraction, true);
-    window.removeEventListener('pointerdown', primeOnFirstInteraction, true);
   };
-  window.addEventListener('click', primeOnFirstInteraction, { passive: true, capture: true });
-  window.addEventListener('touchstart', primeOnFirstInteraction, { passive: true, capture: true });
-  window.addEventListener('pointerdown', primeOnFirstInteraction, { passive: true, capture: true });
+  window.addEventListener('click', primeOnInteraction, { passive: true, capture: true });
+  window.addEventListener('touchstart', primeOnInteraction, { passive: true, capture: true });
+  window.addEventListener('touchend', primeOnInteraction, { passive: true, capture: true });
+  window.addEventListener('pointerdown', primeOnInteraction, { passive: true, capture: true });
 }
 
 export function playArrivalChime() {
@@ -224,83 +242,59 @@ export function speakBusArrival(busNumber: number) {
       speechTimer = null;
     }
 
-    // Cancel any previous queued speech to keep announcements instant and single
-    window.speechSynthesis.cancel();
-
-    const config = getSavedVoiceConfig();
-    const utterance = new SpeechSynthesisUtterance(`Bus ${busNumber}`);
-    utterance.lang = 'en-US';
-    utterance.rate = config.rate;
-    utterance.pitch = config.pitch;
-    utterance.volume = 1.0;
-
-    // Prevent V8/Chromium from garbage-collecting utterance during setTimeout
-    activeUtterance = utterance;
-    utterance.onend = () => {
-      activeUtterance = null;
-    };
-    utterance.onerror = (err) => {
-      activeUtterance = null;
-      console.warn('Speech synthesis utterance error:', err);
-    };
-
-    const voices = getAvailableVoices();
-    if (voices && voices.length > 0) {
-      if (config.voiceName) {
-        const matched = voices.find(v => v.name === config.voiceName);
-        if (matched) {
-          utterance.voice = matched;
-        }
-      }
-
-      // If no specific voice or match, find natural English voice
-      if (!utterance.voice) {
-        const preferredVoice = voices.find(v => 
-          v.lang.startsWith('en') && 
-          (v.name.includes('Samantha') || 
-           v.name.includes('Karen') || 
-           v.name.includes('Daniel') || 
-           v.name.includes('Alex') ||
-           v.name.includes('Google US English') ||
-           v.name.includes('Natural'))
-        ) || voices.find(v => v.lang.startsWith('en-US')) || voices.find(v => v.lang.startsWith('en'));
-
-        if (preferredVoice) {
-          utterance.voice = preferredVoice;
-        }
-      }
-    }
-
     // Play 1 second (1000ms) after the chime starts: ding-dong chime plays, followed by 1s pause, then "Bus X"
     speechTimer = setTimeout(() => {
       try {
-        // Ensure voice is assigned on iPad / Safari if voices were still loading at initial tap
-        if (!utterance.voice) {
-          const freshVoices = window.speechSynthesis.getVoices();
-          if (freshVoices && freshVoices.length > 0) {
-            cachedVoices = freshVoices;
-            let chosen = config.voiceName ? freshVoices.find(v => v.name === config.voiceName) : undefined;
-            if (!chosen) {
-              chosen = freshVoices.find(v => 
-                v.lang.startsWith('en') && 
-                (v.name.includes('Samantha') || 
-                 v.name.includes('Daniel') || 
-                 v.name.includes('Karen') || 
-                 v.name.includes('Alex') || 
-                 v.default)
-              ) || freshVoices.find(v => v.lang.startsWith('en')) || freshVoices[0];
-            }
-            if (chosen) {
-              utterance.voice = chosen;
-              utterance.lang = chosen.lang;
-            }
-          }
-        }
-
         if (window.speechSynthesis.paused) {
           window.speechSynthesis.resume();
         }
+
+        // Cancel previous only right here if actively speaking a prior utterance
+        if (window.speechSynthesis.speaking) {
+          window.speechSynthesis.cancel();
+        }
+
+        const config = getSavedVoiceConfig();
+        const utterance = new SpeechSynthesisUtterance(`Bus ${busNumber}`);
+        utterance.lang = 'en-US';
+        utterance.rate = config.rate;
+        utterance.pitch = config.pitch;
+        utterance.volume = 1.0;
+
+        const voices = getAvailableVoices();
+        if (voices && voices.length > 0) {
+          let chosen = config.voiceName ? voices.find(v => v.name === config.voiceName) : undefined;
+          if (!chosen) {
+            chosen = voices.find(v => 
+              v.lang.startsWith('en') && 
+              (v.name.includes('Samantha') || 
+               v.name.includes('Daniel') || 
+               v.name.includes('Karen') || 
+               v.name.includes('Alex') || 
+               v.default)
+            ) || voices.find(v => v.lang.startsWith('en')) || voices[0];
+          }
+          if (chosen) {
+            utterance.voice = chosen;
+            utterance.lang = chosen.lang;
+          }
+        }
+
+        activeUtterance = utterance;
+        utterance.onstart = () => {
+          isSpeechUnlocked = true;
+        };
+        utterance.onend = () => {
+          activeUtterance = null;
+          isSpeechUnlocked = true;
+        };
+        utterance.onerror = (err) => {
+          activeUtterance = null;
+          console.warn('Speech synthesis utterance error:', err);
+        };
+
         window.speechSynthesis.speak(utterance);
+        isSpeechUnlocked = true;
 
         // Keep Chrome / Safari speech synthesis engine alive if it stalls
         const watchdog = setInterval(() => {
@@ -319,8 +313,6 @@ export function speakBusArrival(busNumber: number) {
   }
 }
 
-
-
 /**
  * Preview a selected voice, pitch, and speed
  */
@@ -328,7 +320,12 @@ export function speakVoicePreview(config: VoiceConfig, text: string = 'Bus 1') {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     unlockAudio();
-    window.speechSynthesis.cancel();
+    if (window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    }
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
 
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'en-US';
@@ -344,7 +341,20 @@ export function speakVoicePreview(config: VoiceConfig, text: string = 'Bus 1') {
       }
     }
 
+    activeUtterance = utterance;
+    utterance.onstart = () => {
+      isSpeechUnlocked = true;
+    };
+    utterance.onend = () => {
+      activeUtterance = null;
+      isSpeechUnlocked = true;
+    };
+    utterance.onerror = () => {
+      activeUtterance = null;
+    };
+
     window.speechSynthesis.speak(utterance);
+    isSpeechUnlocked = true;
   } catch (err) {
     console.warn('Speech preview error:', err);
   }

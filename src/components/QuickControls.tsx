@@ -201,7 +201,10 @@ export const QuickControls: React.FC<QuickControlsProps> = ({
           <button
             id="sound-toggle-btn"
             type="button"
-            onClick={onToggleSound}
+            onClick={() => {
+              unlockAudio();
+              onToggleSound();
+            }}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               soundEnabled
                 ? 'bg-slate-800 text-amber-400 border border-slate-700'
@@ -217,7 +220,10 @@ export const QuickControls: React.FC<QuickControlsProps> = ({
           <button
             id="voice-toggle-btn"
             type="button"
-            onClick={onToggleVoice}
+            onClick={() => {
+              unlockAudio();
+              onToggleVoice();
+            }}
             disabled={!soundEnabled}
             className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               !soundEnabled
@@ -242,7 +248,10 @@ export const QuickControls: React.FC<QuickControlsProps> = ({
           {soundEnabled && onOpenVoiceSettings && (
             <button
               type="button"
-              onClick={onOpenVoiceSettings}
+              onClick={() => {
+                unlockAudio();
+                onOpenVoiceSettings();
+              }}
               className="px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 border border-transparent hover:border-slate-700 flex items-center gap-1 transition-colors"
               title="Change Voice Accent, Speed & Pitch"
             >
@@ -255,11 +264,15 @@ export const QuickControls: React.FC<QuickControlsProps> = ({
           {soundEnabled && onTestVoice && (
             <button
               type="button"
-              onClick={onTestVoice}
-              className="px-2 py-1.5 rounded-lg text-xs font-mono text-slate-400 hover:text-amber-300 hover:bg-slate-800 transition-colors"
+              onClick={() => {
+                unlockAudio();
+                onTestVoice();
+              }}
+              className="px-2.5 py-1.5 rounded-lg text-xs font-bold text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-colors flex items-center gap-1"
               title={voiceEnabled ? 'Test Chime Ping + Voice ("Bus 1")' : 'Test Chime Ping Sound (Voice is OFF)'}
             >
-              Test
+              <Volume2 className="w-3 h-3 text-amber-400" />
+              <span>Test</span>
             </button>
           )}
         </div>
