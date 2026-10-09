@@ -12,7 +12,7 @@ import { PWAInstallModal } from './components/PWAInstallModal';
 import { CustomBusModal } from './components/CustomBusModal';
 import { VoiceSettingsModal } from './components/VoiceSettingsModal';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
-import { announceBusArrival, playDepartChime } from './utils/audio';
+import { announceBusArrival, playDepartChime, unlockAudio } from './utils/audio';
 import { Volume2 } from 'lucide-react';
 
 const STORAGE_KEY_BUS_BOARD = 'school_bus_board_50_v2';
@@ -137,6 +137,11 @@ export default function App() {
   const [isCleanTvMode, setIsCleanTvMode] = useState(false);
   const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
   const isOnline = useOnlineStatus();
+
+  // Prime audio and speech synthesis on initial load
+  useEffect(() => {
+    unlockAudio();
+  }, []);
 
   // Clear live announcement banner after 4.5 seconds (allowing 1s delay + speech time)
   useEffect(() => {

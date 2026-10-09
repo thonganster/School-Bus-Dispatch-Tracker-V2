@@ -5,13 +5,16 @@
 
 let audioCtx: AudioContext | null = null;
 let cachedVoices: SpeechSynthesisVoice[] = [];
+let isSpeechUnlocked = false;
+let activeUtterance: SpeechSynthesisUtterance | null = null;
 
+// Initialize and listen to voiceschanged event safely across all browsers
 if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   try {
     cachedVoices = window.speechSynthesis.getVoices();
-    window.speechSynthesis.onvoiceschanged = () => {
+    window.speechSynthesis.addEventListener('voiceschanged', () => {
       cachedVoices = window.speechSynthesis.getVoices();
-    };
+    });
   } catch {
     // Ignore environments where speechSynthesis is restricted
   }
@@ -33,6 +36,7 @@ export function getAudioContext(): AudioContext | null {
 
 /**
  * Prime and unlock audio context & speech synthesis during direct user gesture (tap/touch)
+ * Crucial for deployed domains (like Vercel) where browser autoplay policies require synchronous gesture activation.
  */
 export function unlockAudio() {
   try {
@@ -40,10 +44,22 @@ export function unlockAudio() {
     if (ctx && ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
+
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       if (window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
       }
+
+      // Synchronously speak a silent empty utterance to unlock browser speech permissions on this domain
+      if (!isSpeechUnlocked) {
+        isSpeechUnlocked = true;
+        const silent = new SpeechSynthesisUtterance(' ');
+        silent.volume = 0.01;
+        silent.rate = 1;
+        window.speechSynthesis.speak(silent);
+        window.speechSynthesis.resume();
+      }
+
       if (cachedVoices.length === 0) {
         cachedVoices = window.speechSynthesis.getVoices();
       }
@@ -51,6 +67,19 @@ export function unlockAudio() {
   } catch {
     // Ignore unlock issues
   }
+}
+
+// Auto-register first user interaction listener on window so first click anywhere unlocks audio immediately
+if (typeof window !== 'undefined') {
+  const primeOnFirstInteraction = () => {
+    unlockAudio();
+    window.removeEventListener('click', primeOnFirstInteraction, true);
+    window.removeEventListener('touchstart', primeOnFirstInteraction, true);
+    window.removeEventListener('pointerdown', primeOnFirstInteraction, true);
+  };
+  window.addEventListener('click', primeOnFirstInteraction, { passive: true, capture: true });
+  window.addEventListener('touchstart', primeOnFirstInteraction, { passive: true, capture: true });
+  window.addEventListener('pointerdown', primeOnFirstInteraction, { passive: true, capture: true });
 }
 
 export function playArrivalChime() {
@@ -202,6 +231,16 @@ export function speakBusArrival(busNumber: number) {
     utterance.pitch = config.pitch;
     utterance.volume = 1.0;
 
+    // Prevent V8/Chromium from garbage-collecting utterance during setTimeout
+    activeUtterance = utterance;
+    utterance.onend = () => {
+      activeUtterance = null;
+    };
+    utterance.onerror = (err) => {
+      activeUtterance = null;
+      console.warn('Speech synthesis utterance error:', err);
+    };
+
     const voices = getAvailableVoices();
     if (voices && voices.length > 0) {
       if (config.voiceName) {
@@ -232,8 +271,19 @@ export function speakBusArrival(busNumber: number) {
     // Play 1 second (1000ms) after the chime starts: ding-dong chime plays, followed by 1s pause, then "Bus X"
     speechTimer = setTimeout(() => {
       try {
-        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
         window.speechSynthesis.speak(utterance);
+
+        // Keep Chrome speech synthesis engine alive if it stalls
+        const watchdog = setInterval(() => {
+          if (!window.speechSynthesis.speaking) {
+            clearInterval(watchdog);
+          } else if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+        }, 200);
       } catch (e) {
         console.warn('Speech speak error:', e);
       }
