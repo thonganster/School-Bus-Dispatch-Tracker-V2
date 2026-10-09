@@ -36,7 +36,7 @@ export function getAudioContext(): AudioContext | null {
 
 /**
  * Prime and unlock audio context & speech synthesis during direct user gesture (tap/touch)
- * Crucial for deployed domains (like Vercel) where browser autoplay policies require synchronous gesture activation.
+ * Crucial for deployed domains (like Vercel) and iOS Safari where browser autoplay policies require gesture activation.
  */
 export function unlockAudio() {
   try {
@@ -50,18 +50,21 @@ export function unlockAudio() {
         window.speechSynthesis.resume();
       }
 
-      // Synchronously speak a silent empty utterance to unlock browser speech permissions on this domain
-      if (!isSpeechUnlocked) {
-        isSpeechUnlocked = true;
-        const silent = new SpeechSynthesisUtterance(' ');
-        silent.volume = 0.01;
-        silent.rate = 1;
-        window.speechSynthesis.speak(silent);
-        window.speechSynthesis.resume();
-      }
-
       if (cachedVoices.length === 0) {
         cachedVoices = window.speechSynthesis.getVoices();
+      }
+
+      // On iOS Safari, prime speech synthesis on first interaction with a fast punctuation utterance
+      if (!isSpeechUnlocked) {
+        isSpeechUnlocked = true;
+        const primer = new SpeechSynthesisUtterance('.');
+        primer.volume = 0.01;
+        primer.rate = 10;
+        if (cachedVoices.length > 0) {
+          const v = cachedVoices.find(voice => voice.lang.startsWith('en'));
+          if (v) primer.voice = v;
+        }
+        window.speechSynthesis.speak(primer);
       }
     }
   } catch {
@@ -271,12 +274,35 @@ export function speakBusArrival(busNumber: number) {
     // Play 1 second (1000ms) after the chime starts: ding-dong chime plays, followed by 1s pause, then "Bus X"
     speechTimer = setTimeout(() => {
       try {
+        // Ensure voice is assigned on iPad / Safari if voices were still loading at initial tap
+        if (!utterance.voice) {
+          const freshVoices = window.speechSynthesis.getVoices();
+          if (freshVoices && freshVoices.length > 0) {
+            cachedVoices = freshVoices;
+            let chosen = config.voiceName ? freshVoices.find(v => v.name === config.voiceName) : undefined;
+            if (!chosen) {
+              chosen = freshVoices.find(v => 
+                v.lang.startsWith('en') && 
+                (v.name.includes('Samantha') || 
+                 v.name.includes('Daniel') || 
+                 v.name.includes('Karen') || 
+                 v.name.includes('Alex') || 
+                 v.default)
+              ) || freshVoices.find(v => v.lang.startsWith('en')) || freshVoices[0];
+            }
+            if (chosen) {
+              utterance.voice = chosen;
+              utterance.lang = chosen.lang;
+            }
+          }
+        }
+
         if (window.speechSynthesis.paused) {
           window.speechSynthesis.resume();
         }
         window.speechSynthesis.speak(utterance);
 
-        // Keep Chrome speech synthesis engine alive if it stalls
+        // Keep Chrome / Safari speech synthesis engine alive if it stalls
         const watchdog = setInterval(() => {
           if (!window.speechSynthesis.speaking) {
             clearInterval(watchdog);

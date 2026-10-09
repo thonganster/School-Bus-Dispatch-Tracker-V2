@@ -141,6 +141,23 @@ export default function App() {
   // Prime audio and speech synthesis on initial load
   useEffect(() => {
     unlockAudio();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const load = () => {
+        const v = window.speechSynthesis.getVoices();
+        if (v.length > 0) {
+          const saved = localStorage.getItem('school_bus_board_selected_voice_name_v2');
+          if (!saved) {
+            const best = v.find(item => item.lang.startsWith('en') && (item.name.includes('Samantha') || item.name.includes('Daniel') || item.name.includes('Karen') || item.name.includes('Alex') || item.default)) || v.find(item => item.lang.startsWith('en'));
+            if (best) {
+              localStorage.setItem('school_bus_board_selected_voice_name_v2', best.name);
+            }
+          }
+        }
+      };
+      load();
+      window.speechSynthesis.addEventListener?.('voiceschanged', load);
+      return () => window.speechSynthesis.removeEventListener?.('voiceschanged', load);
+    }
   }, []);
 
   // Clear live announcement banner after 4.5 seconds (allowing 1s delay + speech time)
