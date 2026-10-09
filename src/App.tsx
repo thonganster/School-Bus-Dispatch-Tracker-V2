@@ -138,12 +138,12 @@ export default function App() {
   const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
   const isOnline = useOnlineStatus();
 
-  // Clear live announcement banner after 4 seconds
+  // Clear live announcement banner after 4.5 seconds (allowing 1s delay + speech time)
   useEffect(() => {
     if (lastAnnouncedBus !== null) {
       const timer = setTimeout(() => {
         setLastAnnouncedBus(null);
-      }, 4000);
+      }, 4500);
       return () => clearTimeout(timer);
     }
   }, [lastAnnouncedBus]);
@@ -299,7 +299,7 @@ export default function App() {
   };
 
   const handleTestVoice = () => {
-    announceBusArrival(1, true);
+    announceBusArrival(1, voiceEnabled);
     setLastAnnouncedBus(1);
   };
 
@@ -389,7 +389,7 @@ export default function App() {
           </div>
           <div>
             <div className="text-[10px] uppercase tracking-wider text-emerald-100 font-extrabold leading-none">
-              Audio Announcement
+              {voiceEnabled ? 'Chime + Voice Announcement' : 'Arrival Chime (Ping Only)'}
             </div>
             <div className="text-xl font-black tracking-wide font-mono leading-tight">
               BUS {lastAnnouncedBus} ARRIVED

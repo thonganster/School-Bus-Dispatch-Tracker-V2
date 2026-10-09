@@ -169,6 +169,7 @@ let lastSpokenTime = 0;
 /**
  * Spoken announcement for bus arrival ("Bus 1", "Bus 2", etc.)
  * Uses Web Speech API with selected or best matching voice, custom rate, and custom pitch.
+ * Delays the speech by 1 second after the chime begins so the chime finishes cleanly, followed by "Bus X".
  * Strictly de-duplicated so it only speaks once per tap.
  */
 export function speakBusArrival(busNumber: number) {
@@ -176,9 +177,9 @@ export function speakBusArrival(busNumber: number) {
     return;
   }
 
-  // Prevent duplicate announcements of the same bus number within 1.5 seconds
+  // Prevent duplicate announcements of the same bus number within 2 seconds
   const now = Date.now();
-  if (lastSpokenBus === busNumber && now - lastSpokenTime < 1500) {
+  if (lastSpokenBus === busNumber && now - lastSpokenTime < 2000) {
     return;
   }
   lastSpokenBus = busNumber;
@@ -228,7 +229,7 @@ export function speakBusArrival(busNumber: number) {
       }
     }
 
-    // Play ~200ms after the chime starts so the chime sounds first, smoothly followed by "Bus 1"
+    // Play 1 second (1000ms) after the chime starts: ding-dong chime plays, followed by 1s pause, then "Bus X"
     speechTimer = setTimeout(() => {
       try {
         window.speechSynthesis.cancel();
@@ -236,11 +237,13 @@ export function speakBusArrival(busNumber: number) {
       } catch (e) {
         console.warn('Speech speak error:', e);
       }
-    }, 200);
+    }, 1000);
   } catch (err) {
     console.warn('Speech synthesis announcement error:', err);
   }
 }
+
+
 
 /**
  * Preview a selected voice, pitch, and speed

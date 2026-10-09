@@ -196,57 +196,68 @@ export const QuickControls: React.FC<QuickControlsProps> = ({
         )}
 
         {/* Audio chime & Voice announcement controls */}
-        <div className="flex items-center gap-1 bg-slate-900 border border-slate-800 p-0.5 rounded-lg">
+        <div className="flex items-center gap-1.5 bg-slate-900 border border-slate-800 p-0.5 rounded-xl">
+          {/* Main Sound / Chime Ping toggle */}
           <button
             id="sound-toggle-btn"
+            type="button"
             onClick={onToggleSound}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-colors ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
               soundEnabled
-                ? 'bg-slate-800 text-amber-400 font-semibold'
-                : 'text-slate-500 hover:text-slate-400'
+                ? 'bg-slate-800 text-amber-400 border border-slate-700'
+                : 'bg-slate-950/60 text-slate-500 hover:text-slate-400 border border-slate-800'
             }`}
-            title={soundEnabled ? 'Arrival & departure sounds are ON' : 'All sounds are MUTED'}
+            title={soundEnabled ? 'Arrival chime ping is ON' : 'All sounds are MUTED'}
           >
-            {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+            {soundEnabled ? <Volume2 className="w-3.5 h-3.5 text-amber-400" /> : <VolumeX className="w-3.5 h-3.5 text-slate-500" />}
             <span className="hidden md:inline">{soundEnabled ? 'Sound ON' : 'Muted'}</span>
           </button>
 
-          {soundEnabled && (
-            <button
-              id="voice-toggle-btn"
-              onClick={onToggleVoice}
-              className={`flex items-center gap-1 px-2 py-1 rounded-md transition-colors ${
-                voiceEnabled
-                  ? 'bg-emerald-950/90 text-emerald-300 border border-emerald-600/60 font-bold'
-                  : 'text-slate-500 hover:text-slate-300'
-              }`}
-              title={
-                voiceEnabled
-                  ? 'Spoken voice announcements ON (Reads out "BUS #" on tap)'
-                  : 'Spoken voice announcements OFF (Chime only)'
-              }
-            >
-              <Megaphone className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{voiceEnabled ? 'Voice "Bus #"' : 'Voice Off'}</span>
-            </button>
-          )}
+          {/* Dedicated Voice Readout Toggle: Turns off voice only, keeping the chime ping */}
+          <button
+            id="voice-toggle-btn"
+            type="button"
+            onClick={onToggleVoice}
+            disabled={!soundEnabled}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              !soundEnabled
+                ? 'opacity-40 cursor-not-allowed text-slate-500 border border-slate-800'
+                : voiceEnabled
+                ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/60 shadow-sm'
+                : 'bg-amber-950/40 text-amber-300 border border-amber-600/50 hover:bg-amber-900/50'
+            }`}
+            title={
+              !soundEnabled
+                ? 'Turn sound on to enable voice'
+                : voiceEnabled
+                ? 'Voice Readout is ON (Speaks "BUS #" on tap). Click to turn off voice while keeping the chime ping sound!'
+                : 'Voice Readout is OFF (Ping sound still plays on tap!). Click to turn voice announcements back on.'
+            }
+          >
+            <Megaphone className={`w-3.5 h-3.5 ${voiceEnabled ? 'text-emerald-400' : 'text-amber-400'}`} />
+            <span>{voiceEnabled ? 'Voice: ON' : 'Voice: OFF (Ping Only)'}</span>
+          </button>
 
-          {soundEnabled && voiceEnabled && onOpenVoiceSettings && (
+          {/* Voice Settings Modal Link */}
+          {soundEnabled && onOpenVoiceSettings && (
             <button
+              type="button"
               onClick={onOpenVoiceSettings}
-              className="px-2 py-1 text-[11px] text-amber-300 hover:text-white hover:bg-slate-800 rounded font-bold flex items-center gap-1 transition-colors"
+              className="px-2 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 border border-transparent hover:border-slate-700 flex items-center gap-1 transition-colors"
               title="Change Voice Accent, Speed & Pitch"
             >
-              <Settings className="w-3 h-3 text-amber-400" />
-              <span>Voice</span>
+              <Settings className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline">Settings</span>
             </button>
           )}
 
-          {soundEnabled && voiceEnabled && onTestVoice && (
+          {/* Test Chime / Voice */}
+          {soundEnabled && onTestVoice && (
             <button
+              type="button"
               onClick={onTestVoice}
-              className="px-1.5 py-1 text-[10px] text-slate-400 hover:text-amber-300 hover:bg-slate-800 rounded font-mono"
-              title="Test Voice Announcement ('Bus 1')"
+              className="px-2 py-1.5 rounded-lg text-xs font-mono text-slate-400 hover:text-amber-300 hover:bg-slate-800 transition-colors"
+              title={voiceEnabled ? 'Test Chime Ping + Voice ("Bus 1")' : 'Test Chime Ping Sound (Voice is OFF)'}
             >
               Test
             </button>
